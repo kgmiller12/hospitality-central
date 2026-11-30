@@ -12,6 +12,11 @@ export async function startCheckout() {
   if (!stripe) redirect("/upgrade?error=stripe");
 
   let customerId = me.stripeCustomerId;
+  // A customer saved while testing doesn't exist in live mode (and vice versa), so verify it first.
+  if (customerId) {
+    const existing = await stripe.customers.retrieve(customerId).catch(() => null);
+    if (!existing || existing.deleted) customerId = null;
+  }
   if (!customerId) {
     const customer = await stripe.customers.create({ email: me.email, name: me.name, metadata: { userId: String(me.id) } });
     customerId = customer.id;
